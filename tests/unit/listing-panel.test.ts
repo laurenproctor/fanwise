@@ -160,7 +160,9 @@ describe("the listing card's publish affordance", () => {
       "utf8",
     )
     expect(cards).toContain("canPublish: adapter!.capabilities.automaticPublish,")
-    expect(source).toContain("listingCards({ connections, listings, publications, assets })")
+    expect(source).toMatch(
+      /listingCards\(\{\s*productType: product\.product_type,\s*connections,\s*listings,\s*publications,\s*assets,\s*\}\)/,
+    )
     expect(source).toContain(
       "const canPublishSomewhere = runChannels.some((channel) => channel.canPublish && channel.connected)",
     )

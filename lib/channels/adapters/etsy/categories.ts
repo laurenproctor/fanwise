@@ -80,6 +80,10 @@ export const CATEGORY_LABELS = CATEGORIES.map((c) => c.label)
 
 const DEFAULT_BY_PRODUCT_TYPE: Record<ProductType, string> = {
   font: "Graphic Design",
+  // Never used: the adapter does not accept an app (`excludedProductTypes`).
+  // Named because every member of the enum is, so a new type is a compile
+  // error here rather than a silent fallback.
+  app: "Graphic Design",
   template: "Templates",
   theme: "Website Templates",
   graphic: "Clip Art & Image Files",

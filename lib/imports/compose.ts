@@ -44,7 +44,7 @@ import { isContentSourceKind } from "./types"
  * with the version of any product-type guidance the rules carry appended, so
  * a row says exactly what was asked.
  */
-export const DRAFT_PROMPT_VERSION = "2026-09-16.1"
+export const DRAFT_PROMPT_VERSION = "2026-12-01.1"
 
 /**
  * The fence around untrusted page text.
@@ -59,6 +59,7 @@ const FENCE_END = "<<<END-FANWISE-PAGE-EVIDENCE>>>"
 /** What each canonical product type means, for the model choosing one. */
 const TYPE_MEANINGS: Record<Exclude<(typeof PRODUCT_TYPES)[number], "other">, string> = {
   font: "a typeface, font family, or type specimen",
+  app: "a Mac app: software a buyer downloads and runs on macOS",
   template: "a document, presentation, resume, social or print template",
   graphic: "a vector or raster graphic, pattern, texture, badge or logo kit",
   photo: "a photograph or photo set",

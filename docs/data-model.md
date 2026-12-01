@@ -56,13 +56,21 @@ Two decisions that later tenant tables should copy:
 Built. Migrations `20260904160128_products_and_assets` and
 `20260904160248_product_asset_storage`.
 
+### Revision: an app, December 2026
+
+Migration `20261201120000_product_type_app` adds `app` to the enum below, the first member
+since A2. It is `app` and not `mac_app` for the reason this section gives for keeping the
+enum coarse: the platform, the macOS version and the chips are facts about one app, so they
+are the `app` member of the metadata union. `docs/mac-apps.md` lists the fields. No table,
+policy or grant changed.
+
 ### Revision: the product_type enum, September 2026
 
 `product_type` was previously unenumerated in this document. A2 fixed it as a
 deliberately **coarse** enum:
 
     font, template, graphic, photo, illustration, icon, mockup, brush,
-    three_d, theme, other
+    three_d, theme, other, app
 
 This is a revision, not an omission being filled in, and the reasoning matters
 because it will be under pressure at A3:

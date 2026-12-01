@@ -276,6 +276,9 @@ export function detailFieldsFor(productType: ProductType): ReadonlyArray<keyof D
       return ["software", "pageCount", "dimensions"]
     case "raster":
       return ["fileFormats", "dpi", "itemCount"]
+    // An import proposes no app facts yet: none of them can be read off a page
+    // with the certainty a buyer deciding whether it runs on their Mac needs.
+    case "app":
     case "generic":
       return []
   }
@@ -358,6 +361,7 @@ export function detailsFromMetadata(metadata: ProductMetadata): DraftDetails {
         dpi: metadata.dpi ?? null,
         itemCount: metadata.itemCount ?? null,
       }
+    case "app":
     case "generic":
       return details
   }
@@ -445,6 +449,7 @@ export function metadataWithDetails(params: {
           ? { itemCount: details.itemCount }
           : {}),
       }
+    case "app":
     case "generic":
       return withTags
   }

@@ -544,7 +544,9 @@ export async function publishEverywhereAction(
 
   // The same mapping the product page uses to decide what the button says, so
   // the button and the action cannot disagree about what one click will do.
-  const plan = planRun(runInputs({ channels, connections, listings }))
+  const plan = planRun(
+    runInputs({ productType: product.product_type, channels, connections, listings }),
+  )
   const runId = crypto.randomUUID()
 
   const {

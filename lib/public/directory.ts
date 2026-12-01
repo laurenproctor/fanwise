@@ -30,6 +30,7 @@ export const SORT_LABELS: Record<DirectorySort, string> = {
 /** Plural, because a filter asks for a kind of work: "Fonts", not "Font". */
 export const PRODUCT_TYPE_FILTER_LABELS: Record<ProductType, string> = {
   font: "Fonts",
+  app: "Mac apps",
   template: "Templates",
   graphic: "Graphics",
   photo: "Photos",
@@ -214,6 +215,8 @@ const TYPE_SYNONYMS: Record<string, ProductType> = {
   typeface: "font",
   typefaces: "font",
   fonts: "font",
+  app: "app",
+  apps: "app",
   templates: "template",
   graphics: "graphic",
   photos: "photo",

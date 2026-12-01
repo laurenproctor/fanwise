@@ -378,6 +378,10 @@ function result(listing: Listing, provider: unknown): PublishResult {
 export const etsyAdapter: ChannelAdapter = {
   key: "etsy",
   name: "Etsy",
+  // Etsy's rules allow a digital download that is the seller's own design: a
+  // graphic, a document, audio. Software is not among the examples it gives and
+  // its taxonomy has no node for it, so Fanwise does not offer to list one.
+  excludedProductTypes: ["app"],
   integrationType: "api",
   fields: ["title", "description", "price", "category", "tags"],
   capabilities: {

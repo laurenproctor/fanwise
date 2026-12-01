@@ -51,6 +51,9 @@ const FORMAT_TERMS = [
   "otf",
   "ttf",
   "ttc",
+  // The files a Mac app ships in. A listing that says "DMG" needs one uploaded.
+  "dmg",
+  "pkg",
   "woff",
   "woff2",
   "eot",
@@ -125,6 +128,9 @@ const FORMAT_ALIASES: Record<string, string> = {
  * Multi-word entries first, so "affinity designer" is matched before "affinity".
  */
 const COMPATIBILITY_TERMS = [
+  // The chips a Mac app is built for. Stated by the creator, never assumed.
+  "universal binary",
+  "apple silicon",
   "after effects",
   "premiere pro",
   "affinity designer",
@@ -168,6 +174,7 @@ const COMPATIBILITY_TERMS = [
   "squarespace",
   "wix",
   "windows",
+  "intel",
   "macos",
   "ios",
   "android",
@@ -189,6 +196,11 @@ const COMPATIBILITY_TERMS = [
  * way to know. Allowed only when the FactSheet's own text makes them.
  */
 const CLAIM_TERMS = [
+  // What only the creator can know about a Mac app's build.
+  "notarized",
+  "notarised",
+  "sandboxed",
+  "free trial",
   "money-back",
   "money back",
   "refund",
@@ -396,6 +408,15 @@ function factCorpus(sheet: FactSheet): string {
     case "template":
       parts.push(...(d.software ?? []), d.dimensions ?? "")
       break
+    case "app":
+      parts.push(d.systemRequirement ?? "", d.architecture ?? "", d.category ?? "")
+      // "Universal" is derived from both chips, and Apple's own phrase for it
+      // is a claim the facts support exactly when the word is there.
+      if (d.architecture?.startsWith("Universal")) parts.push("universal binary")
+      if (d.notarized) parts.push("notarized", "notarised")
+      parts.push(...(d.languages ?? []), d.buildNumber ?? "", d.releaseNotes ?? "")
+      parts.push(...(d.keywords ?? []))
+      break
     case "raster":
       parts.push(...(d.fileFormats ?? []))
       break
@@ -445,6 +466,11 @@ function factNumbers(sheet: FactSheet, corpus: string): Set<number> {
       break
     case "template":
       add(d.pageCount)
+      break
+    case "app":
+      // Its numbers are the ones inside its text, a macOS version above all,
+      // and the scan of the corpus below finds those.
+      if (d.languages?.length) add(d.languages.length)
       break
     case "raster":
       add(d.dpi)

@@ -8,8 +8,13 @@ export type ProductStatus = Database["public"]["Enums"]["product_status"]
 export type AssetType = Database["public"]["Enums"]["asset_type"]
 export type AssetState = Database["public"]["Enums"]["asset_state"]
 
+/**
+ * In the order the pickers offer them, which is not the enum's order: the two
+ * kinds of product Fanwise is built around first come first.
+ */
 export const PRODUCT_TYPES = [
   "font",
+  "app",
   "template",
   "graphic",
   "photo",
@@ -43,6 +48,9 @@ export const assetTypeSchema = z.enum(ASSET_TYPES)
 /** Human labels. The UI never renders a raw enum value. */
 export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   font: "Font",
+  // macOS is the only platform an app's facts describe today (B14). The label
+  // widens when a second platform is built, not before.
+  app: "Mac app",
   template: "Template",
   graphic: "Graphic",
   photo: "Photo",

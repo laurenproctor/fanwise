@@ -1,6 +1,7 @@
 import { createPublicClient } from "@/lib/supabase/public"
 import { orderGallery } from "./gallery"
 import { PRODUCT_TYPE_LABELS, type ProductType } from "@/lib/products/types"
+import { architectureSummary, systemRequirement } from "@/lib/products/app"
 import { parseMetadata } from "@/lib/products/metadata"
 import { findAdapter } from "@/lib/channels/registry"
 import { canonicalHandle } from "./handles"
@@ -484,6 +485,14 @@ function includedFrom(metadata: ReturnType<typeof parseMetadata>): string[] {
       if (metadata.pageCount) out.push(plural(metadata.pageCount, "page"))
       if (metadata.dimensions) out.push(metadata.dimensions)
       break
+    case "app": {
+      const requirement = systemRequirement(metadata.minimumOsVersion)
+      const architecture = architectureSummary(metadata.architectures)
+      if (requirement) out.push(requirement)
+      if (architecture) out.push(architecture)
+      if (metadata.notarized === true) out.push("Notarized by Apple")
+      break
+    }
     case "raster":
       if (metadata.itemCount) out.push(plural(metadata.itemCount, "item"))
       if (metadata.dpi) out.push(`${metadata.dpi} DPI`)

@@ -8,6 +8,7 @@ import { listProductAssets } from "@/lib/products/queries"
 import { buildDraft, draftToColumns, evaluate, rebuildColumns, snapshotPayload } from "./listings"
 import { listingImages } from "./images"
 import { findAdapter } from "./registry"
+import { acceptsProductType } from "./acceptance"
 import { updateListingSchema } from "./schemas"
 import { prepareHandoffImages } from "./handoff-renditions"
 import { parseChoices } from "./choices"
@@ -376,6 +377,25 @@ export async function buildListingAction(
   const channel = (connection as { channel: { id: string; key: string; name: string } }).channel
   const adapter = findAdapter(channel.key)
   if (!adapter) return { error: "That channel is not available." }
+
+  /*
+   * The same question the cards and the run ask, asked again here because a
+   * button the page did not draw is not authorization. Only a first build is
+   * refused: a listing that exists may be rebuilt whatever the product has
+   * since become, since the channel may be holding it.
+   */
+  if (!acceptsProductType(adapter, product.product_type)) {
+    const { count, error: existingError } = await supabase
+      .from("channel_listings")
+      .select("id", { count: "exact", head: true })
+      .eq("product_id", product.id)
+      .eq("channel_connection_id", connection.id)
+      .eq("workspace_id", workspace.id)
+    if (existingError) throw existingError
+    if (!count) {
+      return { error: `${adapter.name} does not carry this kind of product.` }
+    }
+  }
 
   const assets = await listProductAssets(product.id)
   const subject: AdapterSubject = {

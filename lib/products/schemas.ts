@@ -1,6 +1,12 @@
 import { z } from "zod"
 import { SLUG_LIMITS } from "@/lib/slug"
 import { assetTypeSchema, productTypeSchema } from "./types"
+import {
+  APP_ARCHITECTURES,
+  APP_CATEGORIES,
+  BUNDLE_ID_PATTERN,
+  OS_VERSION_PATTERN,
+} from "./metadata"
 
 export const productNameSchema = z
   .string()
@@ -63,6 +69,70 @@ export const updateProductSchema = z.object({
   documentationUrl: optionalUrl,
   licenseSummary: optionalText(2000),
 })
+
+/** Blank means unanswered, and unanswered is stored as absent, never as "". */
+const blankToUndefined = (v: string | undefined) => (v === undefined || v === "" ? undefined : v)
+
+/**
+ * A Mac app's own facts, as the editor sends them.
+ *
+ * Every field is optional here because the form saves partial work. What an app
+ * needs before it can be published is readiness's question
+ * (`appReadiness` in ./app.ts), not this schema's.
+ */
+export const appDetailsSchema = z.object({
+  minimumOsVersion: z
+    .string()
+    .trim()
+    .optional()
+    .transform(blankToUndefined)
+    .refine(
+      (v) => v === undefined || OS_VERSION_PATTERN.test(v),
+      "Write the macOS version as numbers, such as 13.0.",
+    ),
+  architectures: z.array(z.enum(APP_ARCHITECTURES)).max(APP_ARCHITECTURES.length),
+  notarized: z.boolean(),
+  category: z
+    .string()
+    .trim()
+    .optional()
+    .transform(blankToUndefined)
+    .refine(
+      (v) => v === undefined || (APP_CATEGORIES as readonly string[]).includes(v),
+      "Choose a category from the list.",
+    ),
+  bundleId: z
+    .string()
+    .trim()
+    .max(155, "Keep the bundle identifier under 155 characters.")
+    .optional()
+    .transform(blankToUndefined)
+    .refine(
+      (v) => v === undefined || BUNDLE_ID_PATTERN.test(v),
+      "Write the bundle identifier as it appears in Xcode, such as com.example.App.",
+    ),
+  buildNumber: optionalText(32),
+  languages: z
+    .string()
+    .trim()
+    .max(2000)
+    .optional()
+    .transform((v) =>
+      (v ?? "")
+        .split(",")
+        .map((language) => language.trim())
+        .filter((language) => language.length > 0),
+    )
+    .refine(
+      (list) => list.every((language) => language.length >= 2 && language.length <= 64),
+      "Write each language by name, separated by commas.",
+    )
+    .refine((list) => list.length <= 100, "List at most 100 languages."),
+  releaseNotes: optionalText(4000),
+  privacyPolicyUrl: optionalUrl,
+})
+
+export type AppDetailsInput = z.infer<typeof appDetailsSchema>
 
 /**
  * What the browser may say about a file it is about to upload. All of it is a

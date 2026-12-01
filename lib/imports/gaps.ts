@@ -40,6 +40,7 @@ const THIN_DESCRIPTION_WORDS = 60
 const FILES_HOW: Record<ReturnType<typeof kindOf>, string> = {
   font: "Upload the OTF, TTF or WOFF files. Fanwise reads the styles, formats, glyph count and language coverage from them.",
   template: "Upload the template files a buyer receives.",
+  app: "Upload the app a buyer downloads, as a .dmg, .pkg or .zip.",
   raster: "Upload the files a buyer receives.",
   generic: "Upload the files a buyer receives.",
 }
@@ -47,6 +48,7 @@ const FILES_HOW: Record<ReturnType<typeof kindOf>, string> = {
 const DETAIL_HOW: Record<ReturnType<typeof kindOf>, string> = {
   font: "Upload the font files and Fanwise reads it from them, or state it in a pasted description or a recording.",
   template: "State it in a pasted description, a PDF or a recording.",
+  app: "",
   raster: "State it in a pasted description, a PDF or a recording.",
   generic: "",
 }

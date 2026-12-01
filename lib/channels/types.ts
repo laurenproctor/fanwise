@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { Database } from "@/lib/supabase/database.types"
-import type { Product, ProductAsset } from "@/lib/products/types"
+import type { Product, ProductAsset, ProductType } from "@/lib/products/types"
 import type { ImageSpec } from "@/lib/products/derivatives"
 import type { HandoffImage, HandoffStep } from "./handoff"
 
@@ -732,6 +732,17 @@ export interface ChannelAdapter {
    * (ADR 0013). Rendered on the Channels page; confirmed onto the connection.
    */
   deliverySetup?: DeliverySetupSpec
+  /**
+   * Kinds of product this channel does not carry. Absent means it carries all
+   * of them.
+   *
+   * Declared here for the reason capabilities are: it describes the channel.
+   * A design marketplace has nowhere to put an app, and no amount of listing
+   * work changes that, so Fanwise does not offer to build one there
+   * (invariant 8) and a run says so in a sentence instead of calling it "not
+   * ready". See `acceptsProductType` in lib/channels/acceptance.ts.
+   */
+  excludedProductTypes?: readonly ProductType[]
   /** The rules this channel enforces, as data. See lib/channels/requirements.ts. */
   requirements: readonly RequirementSpec[]
   /** Work this channel's API cannot do. Empty for a channel that needs none. */

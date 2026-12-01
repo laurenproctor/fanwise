@@ -33,7 +33,7 @@ code before trusting the copy, and never describe one as built until it is:
 |---|---|
 | A Fanwise storefront with checkout and delivery | Public pages at `/@handle` exist. Checkout and delivery do not |
 | Physical products: variants, stock, shipping, orders | Not built |
-| Mac apps: builds, release notes, download delivery | Not built |
+| Mac apps: builds, release notes, download delivery | The product type, its facts, readiness and which channels carry one are built (B14 part 1, `docs/mac-apps.md`). Reading the build, releases, Mac-only channels and Fanwise checkout are not |
 | Listings tuned for each shop's search | Built, in the merchandising step, under the factuality rule |
 | Structured data that AI assistants can read | Built, on public product pages |
 | Products prepared for AI shopping results | Not built |
@@ -72,6 +72,13 @@ One more thing shipped outside the step order, between 18 and 20 November 2026, 
 founder's request: the marketing site's new direction (copy and mockups), the move to
 Netlify (`docs/hosting-netlify.md`), and GA4 analytics (`docs/security.md`). No migration,
 and no change to RLS, idempotency or the factuality validator. It opens no step.
+
+B14, Mac apps (`docs/mac-apps.md`), was opened on 1 December 2026 at the founder's request,
+ahead of Gate A and ahead of B13. Part 1, the product type, is code complete with one
+migration, `20261201120000_product_type_app`, which the founder applies to production; exit
+unrun. Parts 2 to 5 are planned, and each is a step the founder opens. B13, storefront
+checkout (`docs/storefront-checkout.md`), is proposed and waits on the five questions in
+ADR 0016.
 
 ## Architecture invariants
 

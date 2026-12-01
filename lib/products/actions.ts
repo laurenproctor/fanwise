@@ -18,8 +18,13 @@ import { altTextSchema, readAltText } from "./image-metadata"
 import { toJson } from "@/lib/imports/json"
 import { createUploadUrl, buildStoragePath, removeObjects } from "./storage"
 import { sanitizeFilename } from "./storage"
-import { createProductSchema, updateProductSchema, uploadIntentSchema } from "./schemas"
-import { emptyMetadataFor } from "./metadata"
+import {
+  appDetailsSchema,
+  createProductSchema,
+  updateProductSchema,
+  uploadIntentSchema,
+} from "./schemas"
+import { appMetadataSchema, emptyMetadataFor, parseMetadata } from "./metadata"
 import { planImageOrder } from "./image-order"
 import { deleteProductDraft } from "./delete-draft"
 import {
@@ -170,6 +175,90 @@ export async function updateProductAction(
 
   if (error) {
     console.error("[products] update failed", error)
+    return { error: "Those changes could not be saved. Try again.", savedAt: null }
+  }
+
+  revalidatePath(routes.workspace(workspaceSlug), "layout")
+  return { error: null, savedAt: Date.now() }
+}
+
+/**
+ * Saves a Mac app's own facts onto the product's metadata.
+ *
+ * Whole-section replacement: what the form sends is the answer for every field
+ * it shows, so clearing a field clears the fact. The product's search keywords
+ * are not on this form and are carried over untouched.
+ *
+ * Refused for a product that is not an app. The section is only drawn for one,
+ * and "the page drew the form" is not what makes it true.
+ */
+export async function updateAppDetailsAction(
+  workspaceSlug: string,
+  productId: string,
+  _prev: SaveState,
+  formData: FormData,
+): Promise<SaveState> {
+  const text = (name: string) => {
+    const value = formData.get(name)
+    return typeof value === "string" ? value : undefined
+  }
+  const parsed = appDetailsSchema.safeParse({
+    minimumOsVersion: text("minimumOsVersion"),
+    architectures: formData.getAll("architectures"),
+    notarized: formData.get("notarized") === "on",
+    category: text("category"),
+    bundleId: text("bundleId"),
+    buildNumber: text("buildNumber"),
+    languages: text("languages"),
+    releaseNotes: text("releaseNotes"),
+    privacyPolicyUrl: text("privacyPolicyUrl"),
+  })
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Check the app details.", savedAt: null }
+  }
+
+  const { supabase, workspace } = await requireWorkspace(workspaceSlug)
+  const { data: product, error: readError } = await supabase
+    .from("products")
+    .select("id, product_type, metadata")
+    .eq("id", productId)
+    .eq("workspace_id", workspace.id)
+    .maybeSingle()
+
+  if (readError) throw readError
+  if (!product) return { error: "That product could not be found.", savedAt: null }
+  if (product.product_type !== "app") {
+    return { error: "Only a Mac app has these details.", savedAt: null }
+  }
+
+  const existing = parseMetadata(product.metadata)
+  const input = parsed.data
+  const next = appMetadataSchema.safeParse({
+    kind: "app",
+    ...(input.minimumOsVersion ? { minimumOsVersion: input.minimumOsVersion } : {}),
+    ...(input.architectures.length > 0 ? { architectures: input.architectures } : {}),
+    // Unticked is "not stated", which is what an absent key already means.
+    ...(input.notarized ? { notarized: true } : {}),
+    ...(input.category ? { category: input.category } : {}),
+    ...(input.bundleId ? { bundleId: input.bundleId } : {}),
+    ...(input.buildNumber ? { buildNumber: input.buildNumber } : {}),
+    ...(input.languages.length > 0 ? { languages: input.languages } : {}),
+    ...(input.releaseNotes ? { releaseNotes: input.releaseNotes } : {}),
+    ...(input.privacyPolicyUrl ? { privacyPolicyUrl: input.privacyPolicyUrl } : {}),
+    ...(existing.tags?.length ? { tags: existing.tags } : {}),
+  })
+  if (!next.success) {
+    return { error: next.error.issues[0]?.message ?? "Check the app details.", savedAt: null }
+  }
+
+  const { error } = await supabase
+    .from("products")
+    .update({ metadata: toJson(next.data) })
+    .eq("id", productId)
+    .eq("workspace_id", workspace.id)
+
+  if (error) {
+    console.error("[products] app details update failed", error)
     return { error: "Those changes could not be saved. Try again.", savedAt: null }
   }
 

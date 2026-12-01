@@ -139,7 +139,12 @@ export async function loadFontWorkspace(params: {
       }
     })
 
-  const runChannels = runInputs({ channels, connections, listings })
+  const runChannels = runInputs({
+    productType: product.product_type,
+    channels,
+    connections,
+    listings,
+  })
   const files = fontFileViews(assets)
   const family = detectFamily(files)
   const images = specimenImageViews(assets)
@@ -157,7 +162,13 @@ export async function loadFontWorkspace(params: {
     family,
     images,
     channels: channelViews,
-    cards: listingCards({ connections, listings, publications, assets }),
+    cards: listingCards({
+      productType: product.product_type,
+      connections,
+      listings,
+      publications,
+      assets,
+    }),
     hasLicenseFile,
     plan: planRun(runChannels),
     canPublishSomewhere: runChannels.some((channel) => channel.canPublish && channel.connected),

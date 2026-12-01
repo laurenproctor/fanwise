@@ -43,6 +43,14 @@ one of the three things that never bend.
 
 Log the FactSheet hash on every `ai_generations` row so a bad listing traces to its inputs.
 
+## Vocabulary added for apps, December 2026
+
+B14 gave the validator eight terms, checked on every product type: the file types `dmg` and
+`pkg`; `apple silicon`, `intel` and `universal binary` as compatibility; `notarized`,
+`sandboxed` and `free trial` as claims only the creator can make. Each is allowed exactly
+where the FactSheet or the creator's own text supports it. Nothing was removed or loosened.
+`docs/mac-apps.md` has the facts an app contributes.
+
 ## Formatting
 
 Descriptions are Markdown (ADR 0011). A generated channel description may use paragraphs and

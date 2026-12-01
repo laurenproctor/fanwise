@@ -21,7 +21,7 @@ import { PRODUCT_TYPES } from "@/lib/products/types"
  * against rather than the one that happens to be current.
  */
 
-export const DRAFT_SCHEMA_VERSION = "2026-09-16.1"
+export const DRAFT_SCHEMA_VERSION = "2026-12-01.1"
 
 /** One proposed value, with what the model thought and what it read. */
 function suggested<T extends z.ZodType>(inner: T) {

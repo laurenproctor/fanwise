@@ -45,6 +45,8 @@ export const CREATIVE_FIELD_LABELS = CREATIVE_FIELDS.map((f) => f.label)
 
 const DEFAULT_FIELDS_BY_PRODUCT_TYPE: Record<ProductType, readonly string[]> = {
   font: ["Typography", "Type Design"],
+  // Never used: the adapter does not accept an app (`excludedProductTypes`).
+  app: ["UI/UX"],
   template: ["Graphic Design", "Editorial Design"],
   graphic: ["Graphic Design", "Illustration"],
   photo: ["Photography"],
@@ -87,6 +89,7 @@ export const ASSET_CATEGORY_LABELS = ASSET_CATEGORIES.map((c) => c.label)
 
 const DEFAULT_CATEGORY_BY_PRODUCT_TYPE: Record<ProductType, string | null> = {
   font: "Fonts",
+  app: null,
   template: "Templates",
   graphic: "Illustrations",
   // Not one of the five the navigation shows. The creator picks on the form.

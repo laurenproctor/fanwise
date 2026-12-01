@@ -44,6 +44,10 @@ export const CATEGORY_LABELS = CATEGORIES.map((c) => c.label)
 
 const DEFAULT_BY_PRODUCT_TYPE: Record<ProductType, string> = {
   font: "Fonts",
+  // Gumroad's tree has no node for an app a buyer runs: "Software Development"
+  // holds tools and courses for people who write software. Other is honest,
+  // and the creator can move it.
+  app: "Other",
   template: "Assets & Templates",
   graphic: "Vector Graphics",
   // Not read from the seed. A photo seller can move it; Other keeps it honest.

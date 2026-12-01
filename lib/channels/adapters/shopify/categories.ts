@@ -70,6 +70,16 @@ export const SHOPIFY_CATEGORIES: Readonly<Record<string, string>> = {
   // Software proper, for the two kinds that are software rather than an asset.
   "Web Design Software": "gid://shopify/TaxonomyCategory/so-1-10-10",
   "Digital Video Games": "gid://shopify/TaxonomyCategory/so-3-1",
+
+  // Apps (B14). The parent and the branches a Mac app most often belongs in.
+  // Read from the published taxonomy's `main` branch, `2026-11-unstable`, on
+  // 1 December 2026; these are among its oldest ids.
+  "Computer Software": "gid://shopify/TaxonomyCategory/so-1",
+  "Business & Productivity Software": "gid://shopify/TaxonomyCategory/so-1-2",
+  "Compilers & Programming Tools": "gid://shopify/TaxonomyCategory/so-1-3",
+  "Computer Utilities & Maintenance Software": "gid://shopify/TaxonomyCategory/so-1-4",
+  "Educational Software": "gid://shopify/TaxonomyCategory/so-1-6",
+  "Multimedia & Design Software": "gid://shopify/TaxonomyCategory/so-1-10",
 }
 
 /** Declaration order, which is the order the picker offers them in. */
@@ -88,6 +98,7 @@ export const CATEGORY_LABELS = Object.keys(SHOPIFY_CATEGORIES) as readonly strin
  */
 const BY_PRODUCT_TYPE: Readonly<Record<FanwiseProductType, string>> = {
   font: "Fonts",
+  app: "Computer Software",
   template: "Document Templates",
   graphic: "Digital Artwork",
   photo: "Stock Photographs & Video Footage",
