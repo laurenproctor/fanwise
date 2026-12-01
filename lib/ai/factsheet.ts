@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import { PRODUCT_TYPE_LABELS, type Product, type ProductAsset } from "@/lib/products/types"
+import { APP_CATEGORY_LABELS, architectureSummary, systemRequirement } from "@/lib/products/app"
 import { parseMetadata, type ProductMetadata } from "@/lib/products/metadata"
 import { featureLabel } from "@/lib/fonts/coverage"
 import { WEIGHT_NAMES, WIDTH_NAMES, readArchive } from "@/lib/fonts/detected"
@@ -65,6 +66,24 @@ export type FactDetails =
       keywords?: string[]
     }
   | { kind: "template"; software?: string[]; pageCount?: number; dimensions?: string }
+  | {
+      kind: "app"
+      /** "macOS 13.0 or later", in words, as the creator stated the version. */
+      systemRequirement?: string
+      /** "Apple silicon", "Intel", or "Universal (Apple silicon and Intel)". */
+      architecture?: string
+      /** Present only when the creator says Apple notarized the build. */
+      notarized?: true
+      /** In words, "Developer Tools", never the enum value. */
+      category?: string
+      /** The languages the app's interface is in. */
+      languages?: string[]
+      buildNumber?: string
+      /** What changed in this version, in the creator's words. */
+      releaseNotes?: string
+      /** The creator's own search keywords for the product. */
+      keywords?: string[]
+    }
   | { kind: "raster"; fileFormats?: string[]; dpi?: number; itemCount?: number }
   | { kind: "generic"; notes?: string }
 
@@ -177,6 +196,22 @@ function details(metadata: ProductMetadata): FactDetails {
         ...(metadata.pageCount !== undefined ? { pageCount: metadata.pageCount } : {}),
         ...(blank(metadata.dimensions) ? { dimensions: metadata.dimensions!.trim() } : {}),
       }
+    case "app": {
+      const requirement = systemRequirement(metadata.minimumOsVersion)
+      const architecture = architectureSummary(metadata.architectures)
+      return {
+        kind: "app",
+        ...(requirement ? { systemRequirement: requirement } : {}),
+        ...(architecture ? { architecture } : {}),
+        // A stated yes is a fact. A no, or no answer, is the absence of one.
+        ...(metadata.notarized === true ? { notarized: true as const } : {}),
+        ...(metadata.category ? { category: APP_CATEGORY_LABELS[metadata.category] } : {}),
+        ...(metadata.languages?.length ? { languages: [...metadata.languages] } : {}),
+        ...(blank(metadata.buildNumber) ? { buildNumber: metadata.buildNumber!.trim() } : {}),
+        ...(blank(metadata.releaseNotes) ? { releaseNotes: metadata.releaseNotes!.trim() } : {}),
+        ...(metadata.tags?.length ? { keywords: [...metadata.tags] } : {}),
+      }
+    }
     case "raster":
       return {
         kind: "raster",
@@ -359,6 +394,16 @@ export function renderFactSheet(sheet: FactSheet): string {
       list("Software", d.software)
       add("Page count", d.pageCount)
       add("Dimensions", d.dimensions)
+      break
+    case "app":
+      add("System requirement", d.systemRequirement)
+      add("Built for", d.architecture)
+      if (d.notarized) add("Notarized by Apple", "yes")
+      add("Category", d.category)
+      list("Interface languages", d.languages)
+      add("Build number", d.buildNumber)
+      add("What's new in this version", d.releaseNotes)
+      list("Creator's search keywords", d.keywords)
       break
     case "raster":
       list("File formats", d.fileFormats)

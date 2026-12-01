@@ -60,6 +60,25 @@ outside the adapter layer and the tree test is right to fail on it; and the mapp
 provider payload to a canonical proposal is a pure function, so the whole of it is testable
 without a network.
 
+## Which products a channel carries
+
+`excludedProductTypes` on the adapter, absent for a channel that carries everything. It is
+declared in code for the reason capabilities are: it describes the channel. Etsy and
+Behance exclude `app` (`docs/mac-apps.md`).
+
+It is a different question from readiness. Readiness asks whether a listing meets the
+channel's rules, and the answer changes as the creator works. This asks whether the channel
+has anywhere to put the product at all. `acceptsProductType` in `lib/channels/acceptance.ts`
+is asked in three places, each only while no listing exists for that product and
+connection:
+
+- `listingCards` leaves the channel's card out, so nothing offers to build a listing
+- `planRun` skips it as `not_accepted`, ahead of every other reason
+- `buildListingAction` refuses
+
+A listing that already exists is untouched by all three, so changing a product's type never
+hides or strands something a channel is holding.
+
 ## Images
 
 Images are product assets, not listing fields. An adapter receives `subject.assets` and asks

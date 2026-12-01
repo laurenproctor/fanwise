@@ -496,6 +496,9 @@ const requirements: readonly RequirementSpec[] = [
 export const behanceAdapter: ChannelAdapter = {
   key: "behance",
   name: "Behance",
+  // Behance sells design assets: fonts, templates, illustrations, icons,
+  // mockups. It has no place for an app.
+  excludedProductTypes: ["app"],
   integrationType: "assisted",
   fields: ["title", "description", "shortDescription", "price", "category", "tags"],
   capabilities: {

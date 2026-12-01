@@ -19,6 +19,11 @@ import { ListingImages, type ListingImage } from "@/components/channels/listing-
 import { listingImageSlots } from "@/lib/channels/images"
 import { isReorderable } from "@/lib/products/image-order"
 import { ProductForm } from "./product-form"
+import { AppDetails } from "@/components/products/app-details"
+import { acceptsProductType } from "@/lib/channels/acceptance"
+import { PRODUCT_TYPE_LABELS } from "@/lib/products/types"
+import { appReadiness } from "@/lib/products/app"
+import { parseMetadata, type AppMetadata } from "@/lib/products/metadata"
 import { AssetManager } from "./asset-manager"
 import { routes } from "@/lib/routes"
 import { appOrigin } from "@/lib/channels/oauth"
@@ -174,12 +179,52 @@ export default async function ProductPage({
     listings.map((l) => l.listing.id),
   )
 
-  const cards = listingCards({ connections, listings, publications, assets })
+  /*
+   * A Mac app's own facts and what it still needs, from the same function the
+   * publish gate asks, so the checklist and the refusal cannot disagree. A
+   * product switched to an app before its details were saved holds another
+   * kind's metadata, which states none of an app's facts.
+   */
+  const appDetails = (() => {
+    if (product.product_type !== "app") return null
+    const stored = parseMetadata(product.metadata)
+    const metadata: AppMetadata = stored.kind === "app" ? stored : { kind: "app" }
+    return { metadata, readiness: appReadiness({ product, metadata, assets }) }
+  })()
+
+  const cards = listingCards({
+    productType: product.product_type,
+    connections,
+    listings,
+    publications,
+    assets,
+  })
+
+  // Connected channels that have nowhere to put this kind of product and hold
+  // no listing for it: the ones `listingCards` left out.
+  const listedConnections = new Set(listings.map((l) => l.listing.channel_connection_id))
+  const notCarried = [
+    ...new Set(
+      connections
+        .filter(
+          (c) =>
+            c.adapter !== null &&
+            !acceptsProductType(c.adapter, product.product_type) &&
+            !listedConnections.has(c.connection.id),
+        )
+        .map((c) => c.adapter!.name),
+    ),
+  ]
 
   // What one Publish Everywhere click would do, decided from the same facts the
   // action will read and by the same function, so the button cannot promise
   // something the server then refuses.
-  const runChannels = runInputs({ channels, connections, listings })
+  const runChannels = runInputs({
+    productType: product.product_type,
+    channels,
+    connections,
+    listings,
+  })
   const publishRun = planRun(runChannels)
 
   /*
@@ -228,6 +273,21 @@ export default async function ProductPage({
       <section className="flex max-w-[640px] flex-col gap-5">
         <ProductForm workspaceSlug={slug} product={product} />
       </section>
+
+      {/*
+        Only a Mac app has facts of its own to enter here. A font has its whole
+        workspace above; every other type is described by the record alone.
+      */}
+      {appDetails ? (
+        <section className="flex max-w-[640px] flex-col gap-5">
+          <AppDetails
+            workspaceSlug={slug}
+            productId={product.id}
+            metadata={appDetails.metadata}
+            checks={appDetails.readiness.checks}
+          />
+        </section>
+      ) : null}
 
       {/*
         Images before Files, and separate from it. Images were uploadable all
@@ -286,6 +346,17 @@ export default async function ProductPage({
               needs: skip.needs,
             }))}
           />
+        ) : null}
+
+        {/*
+          A connected channel with no card needs a sentence, or it looks like a
+          connection that went missing.
+        */}
+        {notCarried.length > 0 ? (
+          <p className="max-w-prose text-[15px] text-[var(--color-ink-2)]">
+            {notCarried.join(" and ")} {notCarried.length === 1 ? "does" : "do"} not carry a{" "}
+            {PRODUCT_TYPE_LABELS[product.product_type]}, so no listing is offered there.
+          </p>
         ) : null}
 
         <ListingPanel

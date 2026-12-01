@@ -1,0 +1,19 @@
+-- B14: a product can be an app.
+--
+-- The founder widened Fanwise on 20 November 2026 to typefaces, physical
+-- products and Mac apps. This is the first of those to reach the schema.
+--
+-- The member is `app`, not `mac_app`, for the reason the enum was made coarse
+-- in the first place (docs/data-model.md, "the product_type enum"): the
+-- platform an app runs on, the macOS version it needs and the chips it is
+-- built for are facts about one app, so they live in `products.metadata`,
+-- validated in the application by the `app` member of the metadata union
+-- (lib/products/metadata.ts). macOS is the only platform that shape describes
+-- today, and the UI says "Mac app" for as long as that is true.
+--
+-- No table, policy or grant changes. A product row is a product row whatever
+-- its type, and the tenancy tests cover it as they did before.
+--
+-- `add value` cannot be used in the transaction that adds it, and nothing in
+-- this file uses it.
+alter type public.product_type add value if not exists 'app';

@@ -21,6 +21,7 @@ function channel(overrides: Partial<RunChannelInput> = {}): RunChannelInput {
   return {
     connectionId: "conn-1",
     channelName: "A Channel",
+    accepted: true,
     canPublish: true,
     canUpdate: true,
     connected: true,
@@ -34,6 +35,35 @@ function channel(overrides: Partial<RunChannelInput> = {}): RunChannelInput {
 }
 
 describe("planRun", () => {
+  it("skips a channel that does not carry this kind of product, and says so", () => {
+    const plan = planRun([channel({ accepted: false, listingId: null })])
+
+    expect(plan.starts).toEqual([])
+    expect(plan.skips.map((skip) => skip.reason)).toEqual(["not_accepted"])
+    expect(SKIP_REASON_TEXT.not_accepted).toMatch(/does not carry/)
+  })
+
+  it("says not accepted before assisted or not connected: there is no listing to submit either", () => {
+    const plan = planRun([
+      channel({ accepted: false, listingId: null, canPublish: false }),
+      channel({ accepted: false, listingId: null, connected: false, connectionId: null }),
+    ])
+
+    expect(plan.skips.map((skip) => skip.reason)).toEqual(["not_accepted", "not_accepted"])
+  })
+
+  it("leaves a listing that already exists alone when the product type stops being carried", () => {
+    // A product whose type was changed after it was published. The channel is
+    // still holding it, so an edit is still worth sending.
+    const plan = planRun([
+      channel({ accepted: false, hasExternalId: true, unsentChanges: true }),
+      channel({ accepted: false, connectionId: "conn-2", listingId: "listing-2" }),
+    ])
+
+    expect(plan.starts.map((start) => start.kind)).toEqual(["update", "publish"])
+    expect(plan.skips).toEqual([])
+  })
+
   it("publishes a connected, ready listing the channel does not have yet", () => {
     const plan = planRun([channel()])
 

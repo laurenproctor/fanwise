@@ -20,15 +20,19 @@
  * anywhere: each channel was sent, failed, or skipped for a stated reason.
  */
 
+import { acceptsProductType } from "@/lib/channels/acceptance"
 import { findAdapter } from "@/lib/channels/registry"
+import type { ProductType } from "@/lib/products/types"
 import type { Channel } from "@/lib/channels/types"
 import type { ConnectionWithChannel, ListingView } from "@/lib/channels/queries"
 
 /** Why a run did not attempt a channel. Always stated, never implied. */
-export type SkipReason = "assisted" | "not_connected" | "not_ready" | "already_published"
+export type SkipReason =
+  "assisted" | "not_accepted" | "not_connected" | "not_ready" | "already_published"
 
 export const SKIP_REASON_TEXT: Record<SkipReason, string> = {
   assisted: "Fanwise cannot publish here. You submit this listing yourself.",
+  not_accepted: "This channel does not carry this kind of product.",
   not_connected: "Not connected to this workspace.",
   not_ready: "Not ready yet. Still needed:",
   already_published: "Already published. Nothing new to send.",
@@ -47,6 +51,11 @@ export interface RunChannelInput {
   /** Null when the workspace has no connection to this channel. */
   connectionId: string | null
   channelName: string
+  /**
+   * Whether the channel carries this kind of product at all. From the adapter,
+   * never from a row. See lib/channels/acceptance.ts.
+   */
+  accepted: boolean
   /** From the adapter's capabilities, never from a row. */
   canPublish: boolean
   canUpdate: boolean
@@ -96,6 +105,18 @@ export interface RunPlan {
  */
 function decide(channel: RunChannelInput): RunStart | RunSkip {
   const { connectionId, channelName } = channel
+
+  /*
+   * A channel with nowhere to put the product, asked before anything else and
+   * only while nothing has been built for it. "Assisted" would be true of some
+   * of these and beside the point: there is no listing for the creator to
+   * submit either. A listing that already exists carries on through the rules
+   * below, so changing a product's type never strands something a channel is
+   * holding.
+   */
+  if (!channel.accepted && channel.listingId === null) {
+    return { connectionId, channelName, reason: "not_accepted", needs: [] }
+  }
 
   if (!channel.canPublish) return { connectionId, channelName, reason: "assisted", needs: [] }
   if (!channel.connected || connectionId === null) {
@@ -148,6 +169,7 @@ function decide(channel: RunChannelInput): RunStart | RunSkip {
  * or the listing moves.
  */
 export function runInputs(params: {
+  productType: ProductType
   channels: readonly Channel[]
   connections: readonly ConnectionWithChannel[]
   listings: readonly ListingView[]
@@ -169,6 +191,7 @@ export function runInputs(params: {
     // to it, so there is no honest decision to report about it.
     if (!adapter) return []
 
+    const accepted = acceptsProductType(adapter, params.productType)
     const canPublish = adapter.capabilities.automaticPublish && adapter.publish !== undefined
     const canUpdate = adapter.capabilities.automaticUpdate && adapter.update !== undefined
     const connections = connectionsByChannel.get(channel.id) ?? []
@@ -180,6 +203,7 @@ export function runInputs(params: {
         {
           connectionId: null,
           channelName: adapter.name,
+          accepted,
           canPublish,
           canUpdate,
           connected: false,
@@ -214,6 +238,7 @@ export function runInputs(params: {
       return {
         connectionId: connected.connection.id,
         channelName: many && account ? `${adapter.name} · ${account}` : adapter.name,
+        accepted,
         canPublish,
         canUpdate,
         connected: connected.connection.status === "active",

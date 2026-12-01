@@ -2167,6 +2167,7 @@ export type Database = {
         | "three_d"
         | "theme"
         | "other"
+        | "app"
       public_page_status: "draft" | "published"
       publication_job_kind: "publish" | "update" | "activate"
       publication_job_status: "pending" | "running" | "succeeded" | "failed"
@@ -2948,6 +2949,7 @@ export const Constants = {
         "three_d",
         "theme",
         "other",
+        "app",
       ],
       public_page_status: ["draft", "published"],
       publication_job_kind: ["publish", "update", "activate"],

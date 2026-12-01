@@ -127,6 +127,76 @@ const rasterMetadata = z.object({
   tags: productTags,
 })
 
+/**
+ * The chips a Mac app is built for. Both together is what Apple calls a
+ * universal app, and that word is derived from the pair, never stored.
+ */
+export const APP_ARCHITECTURES = ["apple_silicon", "intel"] as const
+export type AppArchitecture = (typeof APP_ARCHITECTURES)[number]
+
+/**
+ * What kind of app it is, in Fanwise's own words. A channel that files apps
+ * under its own tree maps from this in its adapter, as with a font's
+ * classification.
+ */
+export const APP_CATEGORIES = [
+  "business",
+  "developer_tools",
+  "education",
+  "entertainment",
+  "finance",
+  "games",
+  "graphics_design",
+  "health_fitness",
+  "lifestyle",
+  "music",
+  "news",
+  "photography",
+  "productivity",
+  "reference",
+  "social",
+  "utilities",
+  "video",
+  "writing",
+] as const
+export type AppCategory = (typeof APP_CATEGORIES)[number]
+
+/** "13", "13.0" or "13.0.1". What a version of macOS is written as. */
+export const OS_VERSION_PATTERN = /^\d{1,2}(\.\d{1,2}){0,2}$/
+
+/** Reverse-DNS, as Apple writes a bundle identifier: com.example.App. */
+export const BUNDLE_ID_PATTERN = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/
+
+/**
+ * A Mac app, as the creator stands behind it.
+ *
+ * Every field is theirs to state: nothing here is read from the uploaded build
+ * yet, so nothing here is claimed on their behalf. `notarized` is true only
+ * when they say Apple notarized the build; absent means unanswered, and a
+ * listing may not call the app notarized on the strength of an absence.
+ *
+ * The version a buyer sees is `products.version`, as for every product. The
+ * build number is the second number Apple keeps beside it.
+ */
+const appMetadata = z.object({
+  kind: z.literal("app"),
+  bundleId: z.string().trim().max(155).regex(BUNDLE_ID_PATTERN).optional(),
+  buildNumber: z.string().trim().min(1).max(32).optional(),
+  minimumOsVersion: z.string().trim().regex(OS_VERSION_PATTERN).optional(),
+  architectures: z.array(z.enum(APP_ARCHITECTURES)).max(APP_ARCHITECTURES.length).optional(),
+  notarized: z.boolean().optional(),
+  category: z.enum(APP_CATEGORIES).optional(),
+  /** The languages the app's own interface is in, as the creator names them. */
+  languages: z.array(z.string().trim().min(2).max(64)).max(100).optional(),
+  /** What changed in this version, in the creator's words. */
+  releaseNotes: z.string().trim().max(4000).optional(),
+  privacyPolicyUrl: z.url().max(2000).optional(),
+  tags: productTags,
+})
+
+export type AppMetadata = z.infer<typeof appMetadata>
+export const appMetadataSchema = appMetadata
+
 const genericMetadata = z.object({
   kind: z.literal("generic"),
   notes: z.string().max(2000).optional(),
@@ -137,6 +207,7 @@ export const productMetadataSchema = z.discriminatedUnion("kind", [
   fontMetadata,
   templateMetadata,
   rasterMetadata,
+  appMetadata,
   genericMetadata,
 ])
 
@@ -146,6 +217,7 @@ export type MetadataKind = ProductMetadata["kind"]
 /** Which metadata shape a product type uses. */
 export const METADATA_KIND_BY_PRODUCT_TYPE = {
   font: "font",
+  app: "app",
   template: "template",
   theme: "template",
   graphic: "raster",

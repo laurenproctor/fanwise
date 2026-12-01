@@ -3,7 +3,8 @@ import type { ConnectionWithChannel, ListingView } from "@/lib/channels/queries"
 import { liveness, mergeManualSteps } from "@/lib/publishing/manual-steps"
 import type { loadPublicationViews } from "@/lib/publishing/queries"
 import { awaitingReview } from "@/lib/ai/review"
-import type { ProductAsset } from "@/lib/products/types"
+import type { ProductAsset, ProductType } from "@/lib/products/types"
+import { acceptsProductType } from "./acceptance"
 
 /**
  * One card per connected channel, whether or not a listing exists yet.
@@ -14,6 +15,7 @@ import type { ProductAsset } from "@/lib/products/types"
  * affordance by having data.
  */
 export function listingCards(params: {
+  productType: ProductType
   connections: readonly ConnectionWithChannel[]
   listings: readonly ListingView[]
   publications: Awaited<ReturnType<typeof loadPublicationViews>>
@@ -35,7 +37,20 @@ export function listingCards(params: {
 
   const listingByConnection = new Map(listings.map((l) => [l.listing.channel_connection_id, l]))
 
-  return connections
+  /*
+   * A channel that does not carry this kind of product gets no card, so there
+   * is no "Build the listing" for a listing that could never be published. One
+   * that already has a listing keeps its card: the channel may be holding it,
+   * and the creator has to be able to see that.
+   */
+  const offered = connections.filter(
+    (c) =>
+      c.adapter === null ||
+      acceptsProductType(c.adapter, params.productType) ||
+      listingByConnection.has(c.connection.id),
+  )
+
+  return offered
     .filter((c) => c.adapter !== null)
     .map(({ connection, channel, adapter }) => {
       const view = listingByConnection.get(connection.id)
